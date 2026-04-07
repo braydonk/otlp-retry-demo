@@ -1,0 +1,31 @@
+services:
+  collector:
+    image: us-docker.pkg.dev/cloud-ops-agents-artifacts/google-cloud-opentelemetry-collector/otelcol-google:0.148.0
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./config/${COLLECTOR_CONFIG}:/etc/otelcol/config.yaml
+    networks:
+      - otel-network
+
+  dump:
+    image: us-docker.pkg.dev/cloud-ops-agents-artifacts/google-cloud-opentelemetry-collector/otelcol-google:0.148.0
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./config/dump.yaml:/etc/otelcol/config.yaml
+    networks:
+      - otel-network
+
+#  telemetrygen:
+#    image: ghcr.io/open-telemetry/opentelemetry-collector-contrib/telemetrygen:v0.148.0
+#    command: ["logs", "--otlp-endpoint=collector:${TELEMETRYGEN_PORT}", "--duration=5s", "--rate=1000", "--otlp-insecure", "${TELEMETRYGEN_HTTP_FLAG}"]
+#    networks:
+#      - otel-network
+
+  otlpsender:
+    build: ./otlpsender
+    command: ["-otlp-endpoint=collector:${TELEMETRYGEN_PORT}", "${TELEMETRYGEN_PROTOCOL}", "-n", "${TELEMETRYGEN_LOG_AMOUNT}"]
+    networks:
+      - otel-network
+
+networks:
+  otel-network:
